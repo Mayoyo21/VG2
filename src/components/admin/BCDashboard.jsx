@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useCMS } from '../../context/CMSContext';
 import BCCaseCard from './BCCaseCard';
+import ClientClusterGrid from './ClientClusterGrid';
 
 const BCDashboard = () => {
     const { cases } = useCMS();
+    const [viewMode, setViewMode] = useState('clients'); // 'clients' | 'cases'
     const [search, setSearch] = useState('');
     const [activeClient, setActiveClient] = useState(null);
     const [activeStatus, setActiveStatus] = useState(null);
+
+    // Initial load: if viewMode is clients users see grid, else detailed list
 
     const bcCases = cases.filter(c => c.type === 'Background Check');
 
@@ -86,56 +90,74 @@ const BCDashboard = () => {
 
     return (
         <div className="bc-dashboard" style={{ width: '100%' }}>
-            {/* BC Status Cards */}
-            <div className="grid" style={{ marginBottom: '2rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-                <StatusCard label="Pending" count={counts.pending} statusKey="pending" color="var(--pml-blue)" />
-                <StatusCard label="Completed" count={counts.completed} statusKey="completed" color="var(--status-completed)" />
-                <StatusCard label="Flagged" count={counts.flagged} statusKey="flagged" color="var(--status-flagged)" />
-                <StatusCard label="Overdue" count={counts.overdue} statusKey="overdue" color="var(--status-overdue)" />
-            </div>
-
-            {/* Search & Filter Row */}
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', alignItems: 'center' }}>
-                <div style={{ flex: 1 }}>
-                    <input
-                        type="text"
-                        placeholder="Search by Ref, Name, or Client..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+            {viewMode === 'clients' ? (
+                <div className="animate-fade-in">
+                    <div style={{ marginBottom: '2rem' }}>
+                        <h3 style={{ color: '#2c3e50', borderBottom: '2px solid var(--pml-blue)', display: 'inline-block', paddingBottom: '0.5rem' }}>
+                            Select a Client
+                        </h3>
+                    </div>
+                    <ClientClusterGrid
+                        cases={bcCases}
+                        onClientClick={(client) => {
+                            setActiveClient(client);
+                            setViewMode('cases');
+                        }}
+                        color="var(--pml-blue)"
                     />
                 </div>
-                <div className="flex gap-1">
-                    <button
-                        className={!activeClient ? 'btn-primary' : 'glass'}
-                        style={{ padding: '0.6rem 1.2rem' }}
-                        onClick={() => setActiveClient(null)}
-                    >
-                        All Clients
-                    </button>
-                    {clients.map(client => (
+            ) : (
+                <div className="animate-fade-in">
+                    <div style={{ marginBottom: '2rem' }}>
                         <button
-                            key={client}
-                            className={activeClient === client ? 'btn-primary' : 'glass'}
-                            style={{ padding: '0.6rem 1.2rem' }}
-                            onClick={() => setActiveClient(client)}
+                            onClick={() => {
+                                setViewMode('clients');
+                                setActiveClient(null);
+                            }}
+                            className="btn-secondary"
+                            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                         >
-                            {client}
+                            <span>← Back to Clients</span>
                         </button>
-                    ))}
-                </div>
-            </div>
-
-            {/* Case List */}
-            <div className="flex flex-col gap-2">
-                {filteredCases.map(c => (
-                    <BCCaseCard key={c.id} caseData={c} />
-                ))}
-                {filteredCases.length === 0 && (
-                    <div style={{ textAlign: 'center', padding: '5rem', opacity: 0.5, border: '2px dashed #ddd', borderRadius: '12px' }}>
-                        No cases found matching your criteria.
                     </div>
-                )}
-            </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
+                        <h2 style={{ margin: 0, color: 'var(--pml-blue)' }}>{activeClient} Cases</h2>
+                    </div>
+
+                    {/* BC Status Cards */}
+                    <div className="grid" style={{ marginBottom: '2rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+                        <StatusCard label="Pending" count={counts.pending} statusKey="pending" color="var(--pml-blue)" />
+                        <StatusCard label="Completed" count={counts.completed} statusKey="completed" color="var(--status-completed)" />
+                        <StatusCard label="Flagged" count={counts.flagged} statusKey="flagged" color="var(--status-flagged)" />
+                        <StatusCard label="Overdue" count={counts.overdue} statusKey="overdue" color="var(--status-overdue)" />
+                    </div>
+
+                    {/* Search & Filter Row */}
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', alignItems: 'center' }}>
+                        <div style={{ flex: 1 }}>
+                            <input
+                                type="text"
+                                placeholder="Search by Ref, Name..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Case List */}
+                    <div className="flex flex-col gap-2">
+                        {filteredCases.map(c => (
+                            <BCCaseCard key={c.id} caseData={c} />
+                        ))}
+                        {filteredCases.length === 0 && (
+                            <div style={{ textAlign: 'center', padding: '5rem', opacity: 0.5, border: '2px dashed #ddd', borderRadius: '12px' }}>
+                                No cases found matching your criteria.
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
